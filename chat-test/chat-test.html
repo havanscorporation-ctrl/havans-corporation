@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chatbot Widget Test - Havans Corporation</title>
+  <style>
+    /* Chat widget container */
+    #chat-widget {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 350px;
+      max-height: 500px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+      transform: translateY(0);
+      z-index: 9999;
+    }
+
+    /* Collapsed chat button */
+    #chat-collapsed {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      background: #007bff;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: background 0.3s ease;
+      color: white;
+      font-size: 28px;
+      user-select: none;
+    }
+
+    #chat-collapsed:hover {
+      background: #0056b3;
+    }
+
+    /* Header */
+    #chat-header {
+      background: #007bff;
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    #chat-header h3 {
+      margin: 0;
+      font-weight: 600;
+      font-size: 18px;
+    }
+
+    #chat-close-btn {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    /* Chat messages area */
+    #chat-messages {
+      flex-grow: 1;
+      padding: 12px 16px;
+      overflow-y: auto;
+      background: #f7f9fc;
+    }
+
+    /* Each message */
+    .message {
+      margin-bottom: 12px;
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .message.user {
+      background: #007bff;
+      color: white;
+      margin-left: auto;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.bot {
+      background: #e1e5ea;
+      color: #333;
+      margin-right: auto;
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Input area */
+    #chat-input-area {
+      display: flex;
+      border-top: 1px solid #ddd;
+      padding: 10px 12px;
+      background: white;
+    }
+
+    #chat-input {
+      flex-grow: 1;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      padding: 10px 16px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    #chat-input:focus {
+      border-color: #007bff;
+    }
+
+    #chat-send-btn {
+      background: #007bff;
+      border: none;
+      color: white;
+      font-weight: 600;
+      font-size: 16px;
+      margin-left: 12px;
+      padding: 0 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    #chat-send-btn:hover {
+      background: #0056b3;
+    }
+
+    /* Loading spinner */
+    #loading-spinner {
+      display: none;
+      margin-left: 8px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #007bff;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      animation: spin 1s linear infinite;
+      align-self: center;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg);}
+      100% { transform: rotate(360deg);}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Your page content here -->
+  <h1>Welcome to Havans Corporation</h1>
+  <p>This is a test page to check chatbot integration.</p>
+
+  <!-- Collapsed chat bubble -->
+  <div id="chat-collapsed" title="Chat with us!">
+    <svg xmlns="http://www.w3.org/2000/svg" height="32" width="32" fill="white" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 3h20v14H6l-4 4V3zm2 2v10h14V5H4zm4 2h6v2H8V7zm0 4h4v2H8v-2z"/>
+    </svg>
+  </div>
+
+  <!-- Expanded chat widget -->
+  <div id="chat-widget" style="display: none;">
+    <div id="chat-header">
+      <h3>Daizy</h3>
+      <button id="chat-close-btn" aria-label="Close chat">&times;</button>
+    </div>
+    <div id="chat-messages"></div>
+    <form id="chat-form">
+      <div id="chat-input-area">
+        <input
+          type="text"
+          id="chat-input"
+          autocomplete="off"
+          placeholder="Ask me anything..."
+          required
+        />
+        <button type="submit" id="chat-send-btn">Send</button>
+        <div id="loading-spinner"></div>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const chatCollapsed = document.getElementById('chat-collapsed');
+    const chatWidget = document.getElementById('chat-widget');
+    const chatCloseBtn = document.getElementById('chat-close-btn');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const loadingSpinner = document.getElementById('loading-spinner');
+
+    // Show chat widget on bubble click
+    chatCollapsed.addEventListener('click', () => {
+      chatCollapsed.style.display = 'none';
+      chatWidget.style.display = 'flex';
+      chatInput.focus();
+    });
+
+    // Close chat widget
+    chatCloseBtn.addEventListener('click', () => {
+      chatWidget.style.display = 'none';
+      chatCollapsed.style.display = 'flex';
+    });
+
+    // Add message to chat window
+    function addMessage(text, sender) {
+      const msg = document.createElement('div');
+      msg.classList.add('message', sender);
+      msg.textContent = text;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Call AI backend API to get response
+    async function getAIResponse(message) {
+      loadingSpinner.style.display = 'inline-block';
+      try {
+        const response = await fetch('https://daizy-iu90.onrender.com/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ message })
+        });
+        loadingSpinner.style.display = 'none';
+        if (!response.ok) {
+          const errorData = await response.json();
+          return `Sorry, something went wrong: ${errorData.error || response.statusText}`;
+        }
+        const data = await response.json();
+        return data.reply;
+      } catch (error) {
+        loadingSpinner.style.display = 'none';
+        return "Sorry, I couldn't connect to the server.";
+      }
+    }
+
+    // Handle form submit
+    chatForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const userMessage = chatInput.value.trim();
+      if (!userMessage) return;
+      addMessage(userMessage, 'user');
+      chatInput.value = '';
+      const botReply = await getAIResponse(userMessage);
+      addMessage(botReply, 'bot');
+    });
+  </script>
+</body>
+</html>
