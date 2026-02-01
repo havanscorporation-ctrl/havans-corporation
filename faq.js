@@ -33,7 +33,7 @@ function addMessage(text, sender) {
 async function getAIResponse(message) {
   // Optionally, show a "loading..." message or spinner here
   try {
-    const response = await fetch('https://daizy-iu90.onrender.com/chat', {
+    const response = await fetch('https://daizy-backend-1.render.com/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message }),
